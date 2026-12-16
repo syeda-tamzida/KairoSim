@@ -1,0 +1,11 @@
+KairoSim showcase: videos, images and demo data
+
+The videos, images and scene data in this repository are derived from the
+Argoverse 2 dataset (Argo AI, LLC), which is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International licence (CC BY-NC-SA 4.0).
+They are shared under the same licence:
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Copyright (c) 2026 Syeda Tamzida Akter
+
+The source code of KairoSim is not included in this repository and is not licensed.

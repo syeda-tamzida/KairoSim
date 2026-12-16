@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pittsburgh what-if world</title>
+<meta name="claude:search" content="KairoSim: a real Pittsburgh street rebuilt from one drive. Pick or type a what-if (a distracted driver, an icy road, a late pedestrian); an AI agent sets up the simulator, which runs in the browser, and the result plays as a photoreal video, a live 3D twin and a top-down map with events. Similar to a generative driving world model.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f4f7;--ink:#14161a;--mute:#6b7079;--line:#e3e5ea;--card:#0e1013;--card2:#14171b;--cline:#252a31;--cink:#e9ecf1;--cmute:#8a919c;
+  --amber:#ffc53d;--purple:#b26bff;--red:#ff4d4f;--green:#22b07d;--blue:#3b82f6;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1360px;margin:0 auto;padding:28px 24px 40px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+h1{font-size:34px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+.lede{color:var(--mute);margin:0 0 22px;max-width:80ch}
+/* tabs */
+.tabsrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.tabs{display:flex;gap:2px;background:#e8eaef;border-radius:14px;padding:4px;overflow-x:auto;max-width:100%;scrollbar-width:thin}
+.tabs button{flex:0 0 auto;border:0;background:none;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:500;color:#4b5058;white-space:nowrap;min-height:38px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;white-space:nowrap}
+.pill.safe{background:#dff5ea;color:#13794f}.pill.near{background:#fff1d6;color:#9a5b00}.pill.crash{background:#ffe1e1;color:#c0262a}
+/* the card */
+.card{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(16,20,30,.18);color:var(--cink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr);height:560px}
+.left{display:grid;grid-template-rows:1fr 1fr;border-right:1px solid var(--cline)}
+.pane{position:relative;overflow:hidden;background:#000}
+.pane+.pane{border-top:2px solid var(--card)}
+.badges{position:absolute;left:10px;top:10px;display:flex;gap:6px;z-index:3;pointer-events:none}
+.badge{background:rgba(20,22,26,.78);color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px;backdrop-filter:blur(4px)}
+.badge.y{background:var(--amber);color:#1b1400}
+#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nophoto{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:30px;color:var(--cmute);font-size:14px;background:repeating-linear-gradient(135deg,#15181c 0 14px,#121417 14px 28px)}
+.nophoto b{display:block;color:var(--cink);font-size:15px;margin-bottom:4px}
+.pwait{position:absolute;right:10px;bottom:10px;background:rgba(20,22,26,.8);color:#ddd;font-size:12px;padding:4px 9px;border-radius:7px;display:none;z-index:3}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;background:#9fc3e6}
+.vbtn{position:absolute;right:8px;top:8px;display:flex;gap:2px;background:rgba(20,22,26,.78);border-radius:9px;padding:3px;z-index:3}
+.vbtn button{border:0;background:none;color:#cfd3da;font-size:12px;padding:5px 9px;border-radius:6px;min-height:30px}
+.vbtn button[aria-pressed=true]{background:#fff;color:#111;font-weight:600}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:#111;color:#ddd;font-size:14px;z-index:2;text-align:center;padding:20px}
+/* map */
+.mapc{position:relative;background:#111317;border-right:1px solid var(--cline);display:flex;flex-direction:column}
+.mtop{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:9px 14px;background:#0b0c0f;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--cmute)}
+.mtop b{font:600 17px var(--mono);color:#fff;letter-spacing:0;margin-right:8px;text-transform:none}
+.mtop .km{color:var(--purple);font:500 13px var(--mono);letter-spacing:0;text-transform:none}
+.mbox{position:relative;flex:1}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chips{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 10px;pointer-events:none}
+.chip{font:500 12px var(--mono);border:1px solid #3a3f47;color:#9aa1ab;background:rgba(14,16,19,.85);border-radius:999px;padding:3px 10px}
+.chip.on{border-color:var(--amber);color:var(--amber)}
+.chip.on.bad{border-color:var(--red);color:#ff8a8c}
+.mcap{background:#0b0c0f;padding:10px 14px 12px;border-top:1px solid var(--cline)}
+.mcap h3{margin:0;font-size:15px;font-weight:700;letter-spacing:.04em;color:var(--amber);text-transform:uppercase}
+.mcap h3.bad{color:var(--red)}.mcap h3.ok{color:#5be0a8}
+.mcap p{margin:2px 0 0;font-size:13px;color:#c9ced6}
+/* agent panel */
+.side{background:#0a0b0e;padding:14px 16px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:14px}
+.stime{font:600 13px var(--mono);color:#fff;display:flex;justify-content:space-between}
+.stime span{color:var(--cmute);font-weight:400}
+.sec h4{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--cmute);text-transform:uppercase}
+.req{border-left:3px solid var(--blue);background:#12151a;padding:8px 10px;border-radius:0 8px 8px 0;font-style:italic;color:#dfe3ea}
+pre.code{margin:0;background:#12151a;border:1px solid var(--cline);border-radius:8px;padding:8px 10px;font:12px/1.55 var(--mono);color:#dfe3ea;white-space:pre-wrap;overflow-wrap:anywhere}
+.code .k{color:#c792ea}.code .n{color:#f78c6c}.code .c{color:#6b7380}.code .s{color:#c3e88d}.code .f{color:#82aaff}
+.ev{display:grid;grid-template-columns:4.6em 1fr;gap:2px 8px;font:12px/1.55 var(--mono)}
+.ev span{color:#59606b}.ev span.on{color:#e9ecf1}.ev span.bad.on{color:#ff8a8c}
+.kv{display:flex;justify-content:space-between;gap:10px;border-top:1px dashed #262b32;padding:4px 0;font-size:12.5px;color:#c9ced6}
+.kv b{font:600 12.5px var(--mono);color:#fff}
+/* control strip */
+.ctrl{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0b0c0f;border-top:1px solid var(--cline);flex-wrap:wrap}
+.ctrl button#play{background:#fff;color:#111;border:0;border-radius:999px;width:38px;height:38px;font-weight:700}
+.tl{position:relative;flex:1 1 260px;height:38px;display:flex;align-items:center}
+.tl input{width:100%;accent-color:var(--amber)}
+.tick{position:absolute;top:4px;width:10px;height:10px;border-radius:50%;background:var(--red);transform:translateX(-5px);pointer-events:none;border:2px solid #0b0c0f}
+.ctrl select{background:#1a1d22;border:1px solid #2f343c;border-radius:8px;min-height:34px;padding:0 6px;color:#ddd}
+.lbl{display:flex;gap:6px;align-items:center;font-size:13px;color:#aeb4bd}
+.time{font:500 13px var(--mono);color:#ddd;min-width:5em}
+.caption{text-align:center;color:#8a8f98;font-size:13px;margin:10px 0 26px}
+/* below the card */
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.story h2{font-size:22px;margin:0 0 10px;letter-spacing:-.01em}
+.quote{border-left:3px solid var(--green);padding:4px 0 4px 14px;margin:0 0 12px}
+.quote small{display:block;font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--mute)}
+.quote p{margin:2px 0 0;font-style:italic;font-size:16px}
+.what{color:#3a3f47;margin:0}
+.askbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.askbox h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+.ask{display:flex;gap:8px}
+.ask textarea{flex:1;min-height:46px;max-height:140px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#f8f9fb;font-size:15px}
+.ask button{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:0 18px;font-weight:600;min-height:46px}
+.ask button:disabled{opacity:.5;cursor:wait}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ex button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px;text-align:start}
+.ex button:hover{border-color:#9aa1ab}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;margin-top:10px}
+.msgs:empty{display:none}
+.m{padding:9px 12px;border-radius:12px;font-size:14px;white-space:pre-wrap}
+.m.u{background:var(--ink);color:#fff;align-self:flex-end;max-width:88%}
+.m.a{background:#f1f2f5;align-self:flex-start;max-width:96%}
+.m.t{font:12px var(--mono);color:var(--mute);background:none;padding:0 4px}
+details.set{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+details.set summary{cursor:pointer;font-weight:600}
+.sliders{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 24px;margin-top:10px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:6px 0}
+.sl label{font-size:13px}.sl output{font:600 13px var(--mono)}
+.sl input{grid-column:1/-1;accent-color:var(--ink);width:100%}
+.tg{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.tg input{width:18px;height:18px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.row button{border-radius:10px;min-height:42px;padding:0 16px;font-weight:600}
+.run{background:var(--ink);color:#fff;border:0}.ghostbtn{background:#fff;border:1px solid var(--line)}
+.eng{font-size:13px;color:var(--mute)}
+.foot{font-size:13px;color:var(--mute);margin-top:26px;max-width:110ch}
+.foot a{color:inherit}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto}.left{grid-column:1/-1;grid-template-rows:auto;grid-template-columns:1fr 1fr;border-right:0}.pane{aspect-ratio:16/9}.pane+.pane{border-top:0;border-left:2px solid var(--card)}.mapc{min-height:460px}.side{max-height:460px}}
+@media(max-width:720px){.wrap{padding:18px 12px 30px}h1{font-size:26px}.grid{grid-template-columns:minmax(0,1fr)}.left{grid-template-columns:1fr}.pane+.pane{border-left:0;border-top:2px solid var(--card)}.mapc{border-right:0}.story{grid-template-columns:minmax(0,1fr)}.side{max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">KairoSim · Pittsburgh, Argoverse 2</p>
+  <h1>Pittsburgh what-if world</h1>
+  <p class="lede">One real drive, rebuilt in 3D. Pick a what-if: each future was simulated with reacting drivers and plays as a generated video, a live 3D twin and a top-down map.</p>
+
+  <div class="tabsrow">
+    <div class="tabs" role="tablist" aria-label="What-if futures" id="tabs"></div>
+    <span class="pill" id="verdict" role="status"></span>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div class="left">
+        <div class="pane" id="photoPane">
+          <div class="badges"><span class="badge">Generated video</span><span class="badge y" id="spdBadge">1× speed</span></div>
+          <video id="photo" muted playsinline preload="auto"></video>
+          <div class="nophoto" id="nophoto"><div><b>No generated video for this future yet</b>Photoreal video takes about 18 minutes of GPU time per future. The 3D twin and the map show the simulated result.</div></div>
+          <div class="pwait" id="pwait">Generated video covers 5.2–14.4 s</div>
+        </div>
+        <div class="pane" id="viewPane">
+          <canvas id="view"></canvas>
+          <div class="loading" id="loading">Loading the street…</div>
+          <div class="badges"><span class="badge">3D twin · live</span></div>
+          <div class="vbtn" role="group" aria-label="3D camera">
+            <button data-v="chase" aria-pressed="true">Behind</button><button data-v="dash" aria-pressed="false">Dashcam</button><button data-v="orbit" aria-pressed="false">Orbit</button><button data-v="top" aria-pressed="false">Above</button>
+          </div>
+        </div>
+      </div>
+      <div class="mapc">
+        <div class="mtop"><div><b id="clock">00:00.0</b>Pittsburgh · Argoverse 2</div><div class="km" id="km"></div></div>
+        <div class="mbox"><canvas id="map" aria-label="Top-down map of the simulation"></canvas><div class="chips" id="chips"></div></div>
+        <div class="mcap"><h3 id="phase">Driving</h3><p id="phaseSub"></p></div>
+      </div>
+      <aside class="side" aria-label="Request, agent and simulator">
+        <div class="stime"><b id="stime">t = 0.0 s</b><span>simulation, 10 steps/s</span></div>
+        <div class="sec"><h4>Request → agent</h4><div class="req" id="preq"></div></div>
+        <div class="sec"><h4>Agent · simulator call</h4><pre class="code" id="pcode"></pre></div>
+        <div class="sec"><h4>Simulator · events</h4><div class="ev" id="pev"></div></div>
+        <div class="sec"><h4>Outcome</h4><div id="pout"></div></div>
+      </aside>
+    </div>
+    <div class="ctrl">
+      <button id="play" aria-label="Play">▶</button>
+      <div class="tl"><input id="scrub" type="range" min="0" max="156" step="0.25" value="0" aria-label="Time"><div id="ticks"></div></div>
+      <span class="time" id="time">0.0 s</span>
+      <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <label class="lbl"><input type="checkbox" id="ghost" checked> real drive as ghost</label>
+      <label class="lbl"><input type="checkbox" id="real" disabled> real street in 3D <span id="realPct"></span></label>
+    </div>
+  </div>
+  <p class="caption" id="caption"></p>
+
+  <div class="story">
+    <div>
+      <h2 id="stTitle"></h2>
+      <div class="quote"><small>REQUEST</small><p id="stReq"></p></div>
+      <p class="what" id="stWhat"></p>
+    </div>
+    <div class="askbox">
+      <h2>About this prototype</h2>
+      <p class="sub">KairoSim rebuilds a real street in 3D from one dashcam drive, simulates what-if futures with reacting drivers, estimates how likely a crash is, and paints each future as photoreal video that is checked against the simulation. The ten futures above were simulated in advance; typing your own what-if needs the AI agent and simulator, which are not part of this public demo yet.</p>
+      <p class="sub" style="margin:0">Syeda Tamzida Akter · Worcester Polytechnic Institute · <a href="https://github.com/syeda-tamzida/KairoSim">github.com/syeda-tamzida/KairoSim</a></p>
+    </div>
+    <div class="askbox" hidden>
+      <h2>Ask your own what-if</h2>
+      <p class="sub" id="agentNote">Describe a change in plain words. Claude picks the settings, runs the simulator (several times if it needs to) and explains the result.</p>
+      <form class="ask" id="ask"><textarea id="q" placeholder="What if the driver looks at their phone for 2.5 seconds?" aria-label="Your what-if"></textarea><button id="send">Ask</button></form>
+      <div class="ex" id="ex"></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <details class="set" id="setBox" hidden>
+    <summary>Settings by hand</summary>
+    <div class="sliders" id="sliders"></div>
+    <label class="tg"><input type="checkbox" id="cam_friction_aware"> Camera car is automated and knows the road grip</label>
+    <label class="tg"><input type="checkbox" id="suv_yields" checked> White SUV yields to crossing pedestrians</label>
+    <div class="row"><button class="run" id="runBtn">Run</button><button class="ghostbtn" id="resetBtn">Real values</button><span class="eng" id="eng">Simulator: loading…</span></div>
+  </details>
+
+  <p class="foot">The street is a 3D reconstruction (OmniRe, Gaussian splatting) of one Argoverse 2 drive in Pittsburgh (CC BY-NC-SA 4.0). Generated videos: NVIDIA Cosmos-Transfer2.5, guided by the 3D twin, then checked by a detector against the simulation. Four road users react to each other (camera car, maroon car, white SUV, one pedestrian); the rest replay the recording. Across plausible variations a human camera car crashes in about 2.6 % of cases, an automated one in under 0.4 %.
+  More: <a href="https://github.com/syeda-tamzida/KairoSim">github.com/syeda-tamzida/KairoSim</a></p>
+</div>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './lib/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const NAMES = { AV: 'camera car', '94dede14': 'maroon car', 'd73dc255': 'white SUV', 'dfaf0eb4': 'pedestrian' };
+const FEAT = Object.keys(NAMES);
+const SET = [
+  ['cam_reaction', 'Camera car reaction time', 0.2, 2.5, 0.05, 1.4, v => v.toFixed(2) + ' s'],
+  ['cam_distract', 'Camera car driver looks away for', 0, 3, 0.05, 0, v => v.toFixed(2) + ' s'],
+  ['cam_distract_start', '… starting at', 0, 14, 0.1, 7, v => v.toFixed(1) + ' s'],
+  ['cam_speed', 'Camera car desired speed', 6, 16, 0.5, 11, v => (v * 3.6).toFixed(0) + ' km/h'],
+  ['friction', 'Road grip (ice 0.15, wet 0.5, dry 0.9)', 0.15, 0.9, 0.01, 0.9, v => v.toFixed(2)],
+  ['mar_stop', 'Maroon car stops earlier by', -10, 0, 0.5, 0, v => (-v).toFixed(1) + ' m'],
+  ['suv_speed', 'White SUV speed', 0.7, 1.6, 0.05, 1, v => '× ' + v.toFixed(2)],
+  ['ped_delay', 'Pedestrian starts (– earlier, + later)', -4, 4, 0.25, 0, v => (v > 0 ? '+' : '') + v.toFixed(2) + ' s'],
+  ['ped_speed', 'Pedestrian walking speed', 0.6, 1.6, 0.05, 1, v => '× ' + v.toFixed(2)],
+];
+const EXAMPLES = ['What if the driver checks their phone for 2.5 seconds?', 'Make the road icy. Would an automated car stop in time?',
+  'What if the pedestrian starts 3 seconds late?', 'On a wet road, how long can the driver look away before a crash?'];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// ---------------- 3D setup ----------------
+const canvas = $('view');
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+} catch (e) { renderer = null; }
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#a9cbe8'); scene.fog = new THREE.Fog('#c9dcea', 140, 420);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.3, 2000); camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49;
+scene.add(new THREE.HemisphereLight('#dcecff', '#6b6655', 1.1));
+const sun = new THREE.DirectionalLight('#fff4e0', 2.2); sun.position.set(-60, -40, 90); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 400 });
+scene.add(sun, sun.target);
+function resize() { const r = canvas.parentElement.getBoundingClientRect(); if (!renderer) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(canvas.parentElement);
+
+const mapGroup = new THREE.Group(); scene.add(mapGroup);
+let MAR_L = 4.7, S, PRESETS, terrain, zAt, actors = {}, ghosts = {}, current = null, markers = [];
+const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.1, ...o });
+
+function makeTerrain(T) {
+  const g = new THREE.BufferGeometry(), pos = [], idx = [];
+  for (let j = 0; j < T.ny; j++) for (let i = 0; i < T.nx; i++) pos.push(T.x0 + i * T.step, T.y0 + j * T.step, T.z[j * T.nx + i] - 0.08);
+  // only where the ground height was measured (no invented cliffs)
+  for (let j = 0; j < T.ny - 1; j++) for (let i = 0; i < T.nx - 1; i++) { const a = j * T.nx + i, b = a + 1, c = a + T.nx, d = c + 1; if (T.m[a] && T.m[b] && T.m[c] && T.m[d]) idx.push(a, b, d, a, d, c); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat('#9a9b86', { roughness: 1, metalness: 0 })); m.receiveShadow = true;
+  const lo = Math.min(...T.z.filter((z, k) => T.m[k]));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), mat('#7f846f', { roughness: 1, metalness: 0 }));
+  far.position.set(T.x0 + T.nx * T.step / 2, T.y0 + T.ny * T.step / 2, lo - 3);
+  const grp = new THREE.Group(); grp.add(m, far); return grp;
+}
+function makeZ(T) {
+  return (x, y) => {
+    const fx = (x - T.x0) / T.step, fy = (y - T.y0) / T.step;
+    const i = Math.max(0, Math.min(T.nx - 2, Math.floor(fx))), j = Math.max(0, Math.min(T.ny - 2, Math.floor(fy)));
+    const u = Math.min(1, Math.max(0, fx - i)), v = Math.min(1, Math.max(0, fy - j)), z = T.z, n = T.nx;
+    return (z[j * n + i] * (1 - u) + z[j * n + i + 1] * u) * (1 - v) + (z[(j + 1) * n + i] * (1 - u) + z[(j + 1) * n + i + 1] * u) * v;
+  };
+}
+function flatPoly(pts, color, lift) {
+  const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+  const g = new THREE.ShapeGeometry(sh), a = g.attributes.position;
+  for (let k = 0; k < a.count; k++) a.setZ(k, zAt(a.getX(k), a.getY(k)) + lift);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat(color, { roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1 })); m.receiveShadow = true; return m;
+}
+function ribbons(list, color, width, lift) {
+  const pos = [];
+  for (const pts of list) for (let k = 0; k < pts.length - 1; k++) {
+    const [x1, y1] = pts[k], [x2, y2] = pts[k + 1], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L * width / 2, ny = dx / L * width / 2;
+    const z1 = zAt(x1, y1) + lift, z2 = zAt(x2, y2) + lift;
+    pos.push(x1 + nx, y1 + ny, z1, x1 - nx, y1 - ny, z1, x2 + nx, y2 + ny, z2, x1 - nx, y1 - ny, z1, x2 - nx, y2 - ny, z2, x2 + nx, y2 + ny, z2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+}
+const offset = (pts, d) => pts.map((p, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * d, p[1] + dx / L * d]; });
+function dashes(pts, on, off) {
+  const out = []; let acc = 0, cur = [pts[0]], draw = true;
+  for (let k = 1; k < pts.length; k++) {
+    let [x1, y1] = pts[k - 1]; const [x2, y2] = pts[k]; let seg = Math.hypot(x2 - x1, y2 - y1);
+    while (seg > 0) {
+      const left = (draw ? on : off) - acc, step = Math.min(left, seg), f = step / seg;
+      const nx = x1 + (x2 - x1) * f, ny = y1 + (y2 - y1) * f;
+      if (draw) cur.push([nx, ny]);
+      acc += step; seg -= step; x1 = nx; y1 = ny;
+      if (acc >= (draw ? on : off) - 1e-6) { if (draw && cur.length > 1) out.push(cur); draw = !draw; acc = 0; cur = [[x1, y1]]; }
+    }
+  }
+  if (draw && cur.length > 1) out.push(cur); return out;
+}
+function buildRoad() {
+  for (const d of S.drivable) mapGroup.add(flatPoly(d, '#3b3e43', 0.04));
+  const yellow = [], white = [];
+  const seen = new Set();
+  for (const ln of S.lanes) for (const [pts, t] of [[ln.left, ln.lm], [ln.right, ln.rm]]) {
+    const key = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(';'); if (seen.has(key)) continue; seen.add(key);
+    if (/DOUBLE_SOLID_YELLOW|DOUBLE_DASH_YELLOW/.test(t)) yellow.push(offset(pts, 0.12), offset(pts, -0.12));
+    else if (/SOLID_YELLOW|DASHED_YELLOW/.test(t)) yellow.push(...(/DASH/.test(t) ? dashes(pts, 3, 6) : [pts]));
+    else if (/DASHED_WHITE|DASH_SOLID_WHITE/.test(t)) white.push(...dashes(pts, 3, 6));
+    else if (/SOLID_WHITE|DOUBLE_SOLID_WHITE/.test(t)) white.push(pts);
+  }
+  mapGroup.add(ribbons(yellow, '#f2c31b', 0.13, 0.07), ribbons(white, '#f4f4f0', 0.14, 0.07));
+  const stripes = [];
+  for (const c of S.crosswalks) {
+    const n = c.length / 2, e1 = c.slice(0, n), e2 = c.slice(n).reverse();
+    let a1 = e1[0], b1 = e1[e1.length - 1], a2 = e2[0], b2 = e2[e2.length - 1];
+    if ((b1[0] - a1[0]) * (b2[0] - a2[0]) + (b1[1] - a1[1]) * (b2[1] - a2[1]) < 0) [a2, b2] = [b2, a2];
+    const L = Math.hypot(b1[0] - a1[0], b1[1] - a1[1]), N = Math.floor(L / 1.0);
+    for (let s = 0; s < N; s++) {
+      const t0 = (s + 0.25) / N, t1 = (s + 0.75) / N, lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      stripes.push([lp(a1, b1, t0), lp(a1, b1, t1), lp(a2, b2, t1), lp(a2, b2, t0)]);
+    }
+  }
+  for (const q of stripes) mapGroup.add(flatPoly(q, '#ecebe6', 0.08));
+}
+
+// ---------------- road users ----------------
+const GREYS = ['#9aa0a6', '#5f6368', '#c9c9c6', '#2b2f33', '#7d8a96', '#b3a89a'];
+function label(text, color) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 256; c.height = 64;
+  x.fillStyle = 'rgba(17,17,17,.82)'; x.beginPath(); x.roundRect(4, 8, 248, 48, 14); x.fill();
+  x.fillStyle = color; x.beginPath(); x.arc(30, 32, 9, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.font = '600 26px Barlow, sans-serif'; x.textBaseline = 'middle'; x.fillText(text, 48, 33);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  s.scale.set(5.2, 1.3, 1); s.renderOrder = 10; return s;
+}
+function car(L, W, H, color, extra) {
+  const g = new THREE.Group(), body = mat(color), glass = mat('#1c2430', { roughness: 0.2, metalness: 0.4 });
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(L, W, H * 0.5), body); lower.position.z = 0.3 + H * 0.25;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(L * 0.52, W * 0.88, H * 0.38), glass); cab.position.set(-L * 0.05, 0, 0.3 + H * 0.5 + H * 0.19);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(L * 0.5, W * 0.9, 0.06), body); roof.position.set(-L * 0.05, 0, 0.3 + H * 0.88);
+  g.add(lower, cab, roof);
+  const wg = new THREE.CylinderGeometry(0.33, 0.33, 0.24, 14), wm = mat('#111', { roughness: 0.9 });
+  for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const w = new THREE.Mesh(wg, wm); w.position.set(sx * L * 0.33, sy * (W / 2 - 0.08), 0.33); g.add(w); }
+  if (extra === 'camera') { const cam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.22, 12), mat('#111')); cam.rotation.x = Math.PI / 2; cam.position.set(-L * 0.05, 0, 0.3 + H * 0.98); g.add(cam); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); return g;
+}
+function truck(L, W, H, color) {
+  const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(L, W, H - 0.4), mat(color)); b.position.z = 0.4 + (H - 0.4) / 2; b.castShadow = true; g.add(b); return g;
+}
+function person(color, bike) {
+  const g = new THREE.Group(), m = mat(color);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.95, 10), m); body.rotation.x = Math.PI / 2; body.position.z = 1.05;
+  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.8, 8), mat('#2a2d35')); legs.rotation.x = Math.PI / 2; legs.position.z = 0.4;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), mat('#d9b38c')); head.position.z = 1.66;
+  g.add(body, legs, head);
+  if (bike) { const f = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.55), mat('#222')); f.position.z = 0.45; g.add(f); g.children[0].position.z = 1.25; g.children[2].position.z = 1.85; }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+let blobTex = null;
+function blob(L, W) {
+  if (!blobTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 32);
+    g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); blobTex = new THREE.CanvasTexture(c); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.25, W * 1.6), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
+  m.position.z = 0.06; m.renderOrder = 2; return m;
+}
+function makeActor(a, k) {
+  const id = a.id;
+  if (id === 'AV') return car(a.L, a.W, 1.5, '#1e6fd9', 'camera');
+  if (id === '94dede14') return car(a.L, a.W, 1.45, '#7b1e2e');
+  if (id === 'd73dc255') return car(a.L, a.W, 1.75, '#f3f2ee');
+  if (id === 'dfaf0eb4') return person('#ffb81c');
+  if (a.kind === 'pedestrian') return person('#6c7a89');
+  if (a.kind === 'cyclist') return person('#6c7a89', true);
+  if (a.kind === 'vehicle') return a.H > 2 ? truck(a.L, a.W, a.H, GREYS[k % GREYS.length]) : car(a.L, a.W, 1.5, GREYS[k % GREYS.length]);
+  if (a.kind === 'device') return null;
+  const s = new THREE.Mesh(new THREE.BoxGeometry(Math.max(a.L, 0.3), Math.max(a.W, 0.3), Math.max(a.H, 0.5)), mat('#e07b24')); s.position.z = a.H / 2; return s;
+}
+function ghostOf(a) {
+  const g = new THREE.Mesh(new THREE.BoxGeometry(a.L, a.W, a.kind === 'pedestrian' ? 1.75 : 1.5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false }));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g.geometry), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8 }));
+  const grp = new THREE.Group(); g.position.z = e.position.z = a.kind === 'pedestrian' ? 0.88 : 0.95; grp.add(g, e); grp.visible = false; return grp;
+}
+const lerpAng = (a, b, f) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * f; };
+function poseAt(tr, t) {
+  const k = Math.floor(t), f = t - k, A = tr[k], B = tr[Math.min(k + 1, tr.length - 1)];
+  if (!A) return null; if (!B) return A;
+  return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, lerpAng(A[2], B[2], f)];
+}
+function trackFromResult(id) {
+  const o = S.origin, tr = current.tracks[id];
+  return tr.map(p => p[3] ? [p[0] - o[0], p[1] - o[1], p[2]] : 0);
+}
+
+// ---------------- the futures ----------------
+const F1 = { real: 80, distracted: 77, ice: 81, ice_cav: 79, rain: 76, ped_late: 82, ped_late_noyield: 79, ped_very_late: 80, speeding: 84, suv_fast: 83 };
+const STORY = {
+  real: ['Real drive', 'Replay the drive exactly as it was recorded.', 'The camera car approaches a maroon car stopped at a red light and stops about 4.4 m behind it, while a white SUV turns past on the left and yields to a pedestrian.'],
+  distracted: ['Looks away 2.6 s', 'The driver looks at their phone for 2.6 seconds while approaching the stopped maroon car.', 'The eyes come back too late: the camera car hits the maroon car at 30 km/h. On a dry road, looking away for about 2.2 s or more is enough for a crash here.'],
+  ice: ['Icy road', 'The road is icy. Does the human driver stop in time?', 'The driver brakes as usual, but the tyres cannot grip: the car slides into the maroon car at 10 km/h.'],
+  ice_cav: ['Icy · automated', 'Same icy road, but the camera car is an automated car that knows how slippery it is.', 'The automated car brakes earlier and more gently, and stops 3.4 m behind the maroon car.'],
+  rain: ['Wet road', 'The road is wet and the driver looks away for 1.8 seconds.', 'A near miss: the camera car stops 0.6 m behind the maroon car.'],
+  ped_late: ['Pedestrian late', 'The pedestrian starts crossing 2 seconds later than in reality.', 'The white SUV sees the pedestrian in time and yields; they pass 0.5 m apart.'],
+  ped_late_noyield: ['Late · no yield', 'The pedestrian is 2 seconds late and the white SUV does not yield.', 'The SUV hits the pedestrian at about 9 km/h.'],
+  ped_very_late: ['Pedestrian 4 s late', 'The pedestrian starts crossing 4 seconds late.', 'Too late for the SUV to stop: it hits the pedestrian at about 10 km/h.'],
+  speeding: ['Speeding', 'The camera car driver wants to go 54 km/h instead of 40.', 'The faster approach still ends safely: the car stops 4.0 m behind the maroon car.'],
+  suv_fast: ['Fast SUV', 'The white SUV turns 50 % faster.', 'No collision; the SUV passes the camera car 1.4 m away.'],
+};
+const ORDER = Object.keys(STORY);
+const V0 = 52;   // the generated videos start at simulation step 52 (5.2 s) and run at 10 frames a second
+let reqText = STORY.real[1], tab = 'real';
+
+// ---------------- top-down map ----------------
+const mc = $('map'), mx = mc.getContext('2d');
+let MW = 0, MH = 0, DPR = 1, ROT = 0, cen = null, lanesW = [], laneY = [], laneD = [], laneS = [], cwalks = [];
+function sizeMap() { const r = mc.parentElement.getBoundingClientRect(); DPR = Math.min(devicePixelRatio || 1, 2); MW = r.width; MH = r.height; mc.width = MW * DPR; mc.height = MH * DPR; }
+
+function prepMap() {
+  const seen = new Set();
+  for (const ln of S.lanes) for (const [pts, t] of [[ln.left, ln.lm], [ln.right, ln.rm]]) {
+    const key = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(';'); if (seen.has(key)) continue; seen.add(key);
+    if (/DOUBLE_SOLID_YELLOW|DOUBLE_DASH_YELLOW/.test(t)) laneY.push(offset(pts, 0.15), offset(pts, -0.15));
+    else if (/YELLOW/.test(t)) laneY.push(pts);
+    else if (/DASHED_WHITE|DASH_SOLID_WHITE/.test(t)) laneD.push(pts);
+    else if (/SOLID_WHITE/.test(t)) laneS.push(pts);
+  }
+  cwalks = S.crosswalks;
+  const tr = S.agents.find(a => a.id === 'AV').tr.filter(Boolean), a = tr[0], b = tr[tr.length - 1];
+  ROT = Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0]);
+}
+let sc = 7;
+function toS(x, y) { const dx = x - cen[0], dy = y - cen[1], c = Math.cos(ROT), s = Math.sin(ROT); return [MW / 2 + (dx * c - dy * s) * sc, MH * 0.6 - (dx * s + dy * c) * sc]; }
+function path(pts, close) { mx.beginPath(); pts.forEach((p, k) => { const q = toS(p[0], p[1]); k ? mx.lineTo(q[0], q[1]) : mx.moveTo(q[0], q[1]); }); if (close) mx.closePath(); }
+function box(p, L, W, fill, stroke, r) {
+  const q = toS(p[0], p[1]); mx.save(); mx.translate(q[0], q[1]); mx.rotate(-(p[2] + ROT));
+  mx.beginPath(); mx.roundRect(-L * sc / 2, -W * sc / 2, L * sc, W * sc, r ?? Math.min(3, W * sc / 3)); mx.fillStyle = fill; mx.fill();
+  if (stroke) { mx.lineWidth = 1.5; mx.strokeStyle = stroke; mx.stroke(); } mx.restore(); return q;
+}
+function tag(q, text, color) {
+  mx.font = '600 11px Inter, sans-serif'; const w = mx.measureText(text).width + 14;
+  mx.fillStyle = 'rgba(10,11,14,.85)'; mx.beginPath(); mx.roundRect(q[0] + 12, q[1] - 10, w, 20, 6); mx.fill();
+  mx.fillStyle = color; mx.fillText(text, q[0] + 19, q[1] + 4);
+}
+const COL = { AV: '#3b82f6', '94dede14': '#c0344f', d73dc255: '#f1f1ee', dfaf0eb4: '#ffc53d' };
+function drawMap() {
+  if (!current) return;
+  { const r = mc.getBoundingClientRect(); if (Math.abs(r.width - MW) > 0.5 || Math.abs(r.height - MH) > 0.5) sizeMap(); if (!MW) return; }
+  const av = poseAt(curTracks.AV, t) || poseAt(curTracks.AV, 0);
+  cen = [av[0], av[1]];
+  sc = Math.max(4, Math.min(9, MH / 70));
+  mx.setTransform(DPR, 0, 0, DPR, 0, 0); mx.fillStyle = '#121418'; mx.fillRect(0, 0, MW, MH);
+  // faint grid, like a street map
+  mx.strokeStyle = 'rgba(255,255,255,.03)'; mx.lineWidth = 1;
+  for (let g = 0; g < MW; g += 28) { mx.beginPath(); mx.moveTo(g, 0); mx.lineTo(g, MH); mx.stroke(); }
+  for (let g = 0; g < MH; g += 28) { mx.beginPath(); mx.moveTo(0, g); mx.lineTo(MW, g); mx.stroke(); }
+  for (const d of S.drivable) { path(d, true); mx.fillStyle = '#2a2e35'; mx.fill(); mx.strokeStyle = '#3a3f47'; mx.lineWidth = 1; mx.stroke(); }
+  for (const c of cwalks) { path(c, true); mx.fillStyle = 'rgba(230,230,225,.22)'; mx.fill(); }
+  mx.lineCap = 'butt';
+  mx.lineWidth = Math.max(1, 0.15 * sc); mx.strokeStyle = 'rgba(240,240,236,.75)';
+  for (const p of laneS) { path(p); mx.stroke(); }
+  mx.setLineDash([3 * sc, 6 * sc]); for (const p of laneD) { path(p); mx.stroke(); } mx.setLineDash([]);
+  mx.strokeStyle = '#e8b923'; for (const p of laneY) { path(p); mx.stroke(); }
+  // route trail of the camera car so far
+  const k = Math.floor(t), trail = curTracks.AV.slice(0, k + 1).filter(Boolean); trail.push(av);
+  mx.save(); mx.shadowColor = '#b26bff'; mx.shadowBlur = 12; mx.strokeStyle = '#b26bff'; mx.lineWidth = Math.max(3, 0.9 * sc); mx.lineJoin = 'round'; mx.lineCap = 'round';
+  path(trail); mx.stroke(); mx.restore();
+  // view cone of the camera car's driver (dim when looking away)
+  const dist = isDistracted(t);
+  { const q = toS(av[0], av[1]), ang = -(av[2] + ROT), R = 22 * sc, h = 0.45;
+    mx.beginPath(); mx.moveTo(q[0], q[1]); mx.arc(q[0], q[1], R, ang - h, ang + h); mx.closePath();
+    const g = mx.createRadialGradient(q[0], q[1], 4, q[0], q[1], R);
+    g.addColorStop(0, dist ? 'rgba(255,77,79,.30)' : 'rgba(255,255,255,.20)'); g.addColorStop(1, 'rgba(255,255,255,0)'); mx.fillStyle = g; mx.fill();
+    if (dist) { mx.setLineDash([4, 4]); mx.strokeStyle = 'rgba(255,77,79,.7)'; mx.lineWidth = 1; mx.stroke(); mx.setLineDash([]); } }
+  // other road users (they replay the recording)
+  for (const a of S.agents) {
+    if (NAMES[a.id] || a.kind === 'device') continue;
+    const p = poseAt(a.tr, t); if (!p) continue;
+    if (a.kind === 'pedestrian' || a.kind === 'cyclist') { const q = toS(p[0], p[1]); mx.beginPath(); mx.arc(q[0], q[1], Math.max(2.5, 0.4 * sc), 0, 7); mx.fillStyle = '#8b929c'; mx.fill(); }
+    else box(p, a.L, a.W, '#59606a');
+  }
+  // the real drive as a ghost
+  if ($('ghost').checked) for (const id of FEAT) {
+    const a = S.agents.find(x => x.id === id), q = poseAt(a.tr, t), p = poseAt(curTracks[id], t);
+    if (q && p && Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.4) { mx.setLineDash([3, 3]); box(q, a.L || 0.8, a.W || 0.8, 'rgba(255,255,255,.04)', 'rgba(255,255,255,.55)'); mx.setLineDash([]); }
+  }
+  // the four reacting road users
+  for (const id of FEAT) {
+    const a = S.agents.find(x => x.id === id), p = poseAt(curTracks[id], t); if (!p) continue;
+    let q;
+    if (a.kind === 'pedestrian') { q = toS(p[0], p[1]); mx.beginPath(); mx.arc(q[0], q[1], Math.max(4, 0.55 * sc), 0, 7); mx.fillStyle = COL[id]; mx.fill(); mx.lineWidth = 2; mx.strokeStyle = '#121418'; mx.stroke(); }
+    else q = box(p, a.L, a.W, COL[id], id === 'AV' ? '#fff' : null);
+    tag(q, id === 'AV' ? 'our car' : NAMES[id], id === 'AV' ? '#7fb0ff' : id === '94dede14' ? '#ff8fa3' : COL[id]);
+  }
+  // crashes
+  for (const h of current.collisions) if (t >= h.t / S.dt) {
+    const q = toS(h.x - S.origin[0], h.y - S.origin[1]), s = 1 + 0.2 * Math.sin(performance.now() / 160);
+    mx.beginPath(); mx.arc(q[0], q[1], 16 * s, 0, 7); mx.strokeStyle = '#ff4d4f'; mx.lineWidth = 3; mx.stroke();
+    mx.beginPath(); mx.arc(q[0], q[1], 26 * s, 0, 7); mx.strokeStyle = 'rgba(255,77,79,.35)'; mx.lineWidth = 2; mx.stroke();
+  }
+  // north arrow
+  { const c = Math.cos(ROT), s = Math.sin(ROT), x = MW - 22, y = 22; mx.save(); mx.translate(x, y); mx.rotate(-ROT); mx.fillStyle = '#8a919c'; mx.beginPath(); mx.moveTo(0, -9); mx.lineTo(5, 6); mx.lineTo(0, 3); mx.lineTo(-5, 6); mx.closePath(); mx.fill(); mx.restore();
+    mx.fillStyle = '#8a919c'; mx.font = '600 9px Inter'; mx.fillText('N', x - 3, y + 18); }
+}
+
+// ---------------- events and phases ----------------
+const speedOf = (tr, k) => { const A = tr[k - 1], B = tr[k]; return A && B ? Math.hypot(B[0] - A[0], B[1] - A[1]) / S.dt : null; };
+function isDistracted(tt) { const s = current.settings || {}, d = s.cam_distract || 0, st = s.cam_distract_start ?? 7; const sec = tt * S.dt; return d > 0 && sec >= st && sec < st + d; }
+let EVENTS = [], curTracks = {};
+function buildEvents(r) {
+  const ev = [], s = r.settings || {};
+  if (s.cam_distract > 0) { const st = s.cam_distract_start ?? 7; ev.push([st, 'driver looks away', 'bad'], [st + s.cam_distract, 'eyes back on the road', '']); }
+  const ped = curTracks.dfaf0eb4; if (s.ped_delay) for (let k = 1; k < ped.length; k++) { const v = speedOf(ped, k); if (v != null && v > 0.4) { ev.push([k * S.dt, 'pedestrian starts walking', '']); break; } }
+  const suv = curTracks.d73dc255; let moving = false;
+  for (let k = 60; k < suv.length; k++) { const v = speedOf(suv, k); if (v == null) continue; if (v > 2) moving = true; if (moving && v < 0.6) { const p = suv[k], q = ped[k]; if (q && Math.hypot(p[0] - q[0], p[1] - q[1]) < 12) { ev.push([k * S.dt, 'white SUV stops for the pedestrian', '']); break; } } }
+  const av = curTracks.AV; moving = false;
+  const hitAV = r.collisions.find(h => /camera car/.test(h.who));
+  for (let k = 20; k < av.length; k++) { const v = speedOf(av, k); if (v == null) continue; if (v > 3) moving = true; if (moving && v < 0.15) { if (!hitAV || k * S.dt < hitAV.t) ev.push([k * S.dt, 'camera car stops', '']); break; } }
+  for (const h of r.collisions) ev.push([h.t, `crash: ${h.who}, ${(h.impact_speed * 3.6).toFixed(0)} km/h`, 'bad']);
+  return ev.sort((a, b) => a[0] - b[0]);
+}
+function gapToMaroon(tt) { const c = poseAt(curTracks.AV, tt), m = poseAt(curTracks['94dede14'], tt); return c && m ? Math.max(0, Math.hypot(c[0] - m[0], c[1] - m[1]) - (4.9 + MAR_L) / 2) : null; }
+function phase() {
+  const sec = t * S.dt, k = Math.min(Math.round(t), S.steps - 1), v = current.camera_car_speed[k] || 0, g = gapToMaroon(t);
+  const hit = current.collisions.filter(h => sec >= h.t).pop();
+  if (hit) return ['bad', 'Crash', `${hit.who} at ${(hit.impact_speed * 3.6).toFixed(0)} km/h`];
+  if (isDistracted(t)) { const s = current.settings; return ['bad', 'Eyes off the road', `driver looks away · ${(s.cam_distract_start + s.cam_distract - sec).toFixed(1)} s left · ${(v * 3.6).toFixed(0)} km/h`]; }
+  const suvEv = EVENTS.find(e => /SUV stops/.test(e[1])); const suvV = speedOf(curTracks.d73dc255, k);
+  if (suvEv && sec >= suvEv[0] && suvV != null && suvV < 1) return ['', 'White SUV yields', 'waiting for the pedestrian to cross'];
+  const gtxt = g != null ? ` · ${g.toFixed(1)} m to the maroon car` : '';
+  if (v < 0.2 && k > 30) return ['ok', 'Stopped', g != null ? `${g.toFixed(1)} m behind the maroon car` : 'camera car at rest'];
+  const vb = current.camera_car_speed[Math.max(0, k - 3)] || 0;
+  if (vb - v > 0.4) return ['', 'Braking', `${(v * 3.6).toFixed(0)} km/h${gtxt}`];
+  return ['', 'Driving', `${(v * 3.6).toFixed(0)} km/h${gtxt}`];
+}
+let routeLen = [];
+function hud() {
+  const sec = t * S.dt, mm = Math.floor(sec / 60), ss = (sec - mm * 60).toFixed(1).padStart(4, '0');
+  $('clock').textContent = `${String(mm).padStart(2, '0')}:${ss}`; $('stime').textContent = `t = ${sec.toFixed(1)} s`; $('time').textContent = sec.toFixed(1) + ' s';
+  const k = Math.min(Math.floor(t), routeLen.length - 1); $('km').textContent = `${(routeLen[Math.max(0, k)] / 1000).toFixed(2)} / ${(routeLen[routeLen.length - 1] / 1000).toFixed(2)} km`;
+  const [cls, title, sub] = phase(); $('phase').textContent = title; $('phase').className = cls; $('phaseSub').textContent = sub;
+  document.querySelectorAll('#chips .chip, #pev span').forEach(e => e.classList.toggle('on', sec >= +e.dataset.t));
+}
+
+// ---------------- showing a result ----------------
+const PHOTO_NOTE = k => `Generated video: NVIDIA Cosmos-Transfer2.5, guided by the 3D twin · a detector finds ${F1[k]} % of road users where the simulation puts them`;
+function applyResult(r) {
+  current = r; curTracks = {}; cen = null;
+  for (const id of FEAT) curTracks[id] = trackFromResult(id);
+  routeLen = [0]; { const tr = curTracks.AV; let acc = 0, last = null; for (let k = 0; k < tr.length; k++) { const p = tr[k]; if (p && last) acc += Math.hypot(p[0] - last[0], p[1] - last[1]); if (p) last = p; routeLen[k] = acc; } }
+  for (const m of markers) scene.remove(m); markers = [];
+  for (const h of r.collisions) {
+    const x = h.x - S.origin[0], y = h.y - S.origin[1];
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 2.0, 40), new THREE.MeshBasicMaterial({ color: '#ff4d4f', transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }));
+    ring.position.set(x, y, zAt(x, y) + 0.2); ring.userData = { step: h.t / S.dt }; ring.renderOrder = 9; scene.add(ring); markers.push(ring);
+  }
+  $('ticks').innerHTML = r.collisions.map(h => `<span class="tick" style="left:${(h.t / S.dt / (S.steps - 1) * 100).toFixed(2)}%"></span>`).join('');
+  EVENTS = buildEvents(r);
+  tab = r.key && STORY[r.key] ? r.key : 'custom';
+  renderTabs(); renderPanel(r); syncSliders(r.settings); loadPhoto();
+}
+function verdict(r) {
+  if (r.collisions.length) { const h = r.collisions[0]; return ['crash', `✕ Crash at ${h.t.toFixed(1)} s · ${(h.impact_speed * 3.6).toFixed(0)} km/h`]; }
+  const g = Math.min(...Object.values(r.gap_m)); return g < 1 ? ['near', `! Near miss · ${g.toFixed(1)} m`] : ['safe', '✓ No collision'];
+}
+const SHORT = { cam_reaction: 'reaction time, s', cam_distract: 'looks away, s', cam_distract_start: 'starting at, s', cam_speed: 'wanted speed, m/s', friction: 'road grip', mar_stop: 'maroon stops earlier, m', suv_speed: 'SUV speed ×', ped_delay: 'pedestrian late, s', ped_speed: 'walking speed ×' };
+function codeFor(s) {
+  const lines = [];
+  for (const [k, lab, , , , def] of SET) if (s[k] != null && Math.abs(s[k] - def) > 1e-6) lines.push([`${k}=<span class="n">${+(+s[k]).toFixed(2)}</span>`, SHORT[k]]);
+  if (s.cam_friction_aware) lines.push([`cam_friction_aware=<span class="k">True</span>`, 'automated, knows the grip']);
+  if (s.suv_yields === false) lines.push([`suv_yields=<span class="k">False</span>`, 'SUV does not yield']);
+  if (!lines.length) return `<span class="f">run_scenario</span>()   <span class="c"># real values</span>`;
+  return `<span class="f">run_scenario</span>(\n` + lines.map(([a, c]) => `    ${a},  <span class="c"># ${esc(c)}</span>`).join('\n') + `\n)`;
+}
+function renderPanel(r) {
+  const [cls, word] = verdict(r); $('verdict').className = 'pill ' + cls; $('verdict').textContent = word;
+  $('preq').textContent = `“${reqText}”`; $('pcode').innerHTML = codeFor(r.settings || {});
+  $('pev').innerHTML = (EVENTS.length ? EVENTS : [[0, 'nothing unusual', '']]).map(([tt, txt, c]) => `<span class="${c}" data-t="${tt}">${tt.toFixed(1)} s</span><span class="${c}" data-t="${tt}">${esc(txt)}</span>`).join('');
+  $('chips').innerHTML = EVENTS.slice(0, 4).map(([tt, txt, c]) => `<span class="chip ${c}" data-t="${tt}">${tt.toFixed(1)} s ${esc(txt.replace(/^crash: .*/, 'crash').replace('white SUV stops for the pedestrian', 'SUV yields').replace('eyes back on the road', 'eyes back').replace('pedestrian starts walking', 'pedestrian walks'))}</span>`).join('');
+  const rows = Object.entries(r.gap_m).map(([k, v]) => [`closest: ${k}`, `${v.toFixed(2)} m`]);
+  if (r.min_ttc) rows.push([`shortest time to collision`, `${r.min_ttc.s.toFixed(1)} s`]);
+  $('pout').innerHTML = rows.map(([a, b]) => `<div class="kv"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+  const st = STORY[tab];
+  $('stTitle').textContent = st ? (r.label || st[0]) : (r.label || 'Your what-if');
+  $('stReq').textContent = `“${reqText}”`;
+  $('stWhat').textContent = st ? st[2] : (r.collisions.length ? `Crash: ${r.collisions.map(h => `${h.who} at ${h.t.toFixed(1)} s, ${(h.impact_speed * 3.6).toFixed(0)} km/h`).join('; ')}.` : `No collision. ${describe(r.settings)}.`);
+  $('caption').textContent = st ? PHOTO_NOTE(tab) : 'Simulated in your browser; no generated video for this future yet.';
+}
+function renderTabs() {
+  const items = ORDER.map(k => [k, STORY[k][0]]); if (tab === 'custom') items.push(['custom', 'Your what-if']);
+  $('tabs').innerHTML = items.map(([k, n]) => `<button role="tab" data-k="${k}" aria-selected="${k === tab}">${esc(n)}</button>`).join('');
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k === 'custom') return; const p = PRESETS.find(x => x.key === b.dataset.k); reqText = STORY[p.key][1]; runAndShow(p.request, p.label); });
+
+// ---------------- generated video, kept in step with the simulation clock ----------------
+const vid = $('photo'), blobs = {};
+function loadPhoto() {
+  const has = tab !== 'custom'; $('nophoto').style.display = has ? 'none' : 'grid'; vid.style.display = has ? 'block' : 'none';
+  if (!has) { vid.pause(); return; }
+  const src = `photoreal_${tab}.mp4`; if (vid.dataset.clip === src) return;
+  vid.dataset.clip = src; vid.removeAttribute('src');
+  (blobs[src] ? Promise.resolve(blobs[src]) : fetch(src).then(r => r.blob()).then(b => blobs[src] = URL.createObjectURL(b)))   // in memory, so seeking works on any host
+    .then(u => { if (vid.dataset.clip === src) vid.src = u; }).catch(() => { $('nophoto').style.display = 'grid'; $('nophoto').firstElementChild.innerHTML = '<b>The generated video could not load here.</b>'; });
+}
+function syncPhoto() {
+  if (tab === 'custom' || !vid.duration) return;
+  const vt = (t - V0) / 10, end = vid.duration - 0.05;
+  $('pwait').style.display = vt < 0 || vt > end ? 'block' : 'none';
+  if (playing && vt >= 0 && vt < end) {
+    if (vid.paused) { vid.currentTime = vt; vid.playbackRate = speed; vid.play().catch(() => {}); }
+    else if (Math.abs(vid.currentTime - vt) > 0.25) vid.currentTime = vt;
+  } else {
+    if (!vid.paused) vid.pause();
+    const want = Math.min(Math.max(vt, 0), end); if (Math.abs(vid.currentTime - want) > 0.06) vid.currentTime = want;
+  }
+}
+
+// ---------------- 3D twin ----------------
+let t = 0, playing = false, speed = 1, view = 'chase', FOCUS = [0, 0, 0, 1, 0]; const labels = [];
+function place(obj, p, z0) { obj.position.set(p[0], p[1], z0); obj.rotation.set(0, 0, p[2]); }
+function update() {
+  for (const a of S.agents) {
+    const o = actors[a.id]; if (!o) continue;
+    const tr = curTracks[a.id] || a.tr, p = poseAt(tr, t);
+    o.visible = !!p; if (p) place(o, p, zAt(p[0], p[1]));
+    const gh = ghosts[a.id];
+    if (gh) { const q = poseAt(a.tr, t), on = $('ghost').checked && q && p && Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.4; gh.visible = !!on; if (on) place(gh, q, zAt(q[0], q[1])); }
+  }
+  for (const m of markers) { const on = t >= m.userData.step; m.visible = on; if (on) { const s = 1 + 0.25 * Math.sin(performance.now() / 180); m.scale.set(s, s, 1); } }
+  $('scrub').value = t; hud();
+}
+function setView(v) {
+  view = v; document.querySelectorAll('.vbtn button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  controls.enabled = v === 'orbit' || v === 'top';
+  const [cx, cy, cz, hx, hy] = FOCUS;
+  if (v === 'orbit') { camera.position.set(cx - hx * 40 - hy * 30, cy - hy * 40 + hx * 30, cz + 32); controls.target.set(cx, cy, cz); }
+  if (v === 'top') { camera.position.set(cx + 0.01, cy, cz + 120); controls.target.set(cx, cy, cz); }
+  labels.forEach(l => l.visible = v !== 'dash' && !(v === 'chase' && l.userData.id === 'AV'));
+  if (v === 'chase' || v === 'dash') chase();
+  controls.update();
+}
+function chase() {
+  const p = poseAt(curTracks.AV || S.agents[0].tr, t); if (!p) return;
+  const z = zAt(p[0], p[1]), c = Math.cos(p[2]), s = Math.sin(p[2]);
+  if (view === 'dash') { camera.position.set(p[0] + c * 1.2, p[1] + s * 1.2, z + 1.55); camera.lookAt(p[0] + c * 30, p[1] + s * 30, zAt(p[0] + c * 30, p[1] + s * 30) + 0.6); }
+  else if (view === 'chase') { camera.position.set(p[0] - c * 11, p[1] - s * 11, z + 3.8); camera.lookAt(p[0] + c * 14, p[1] + s * 14, zAt(p[0] + c * 14, p[1] + s * 14) + 0.8); }
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing && S) { t += dt * speed / S.dt; if (t >= S.steps - 1) { t = S.steps - 1; playing = false; $('play').textContent = '▶'; } }
+  if (S && current) { syncPhoto(); update(); chase(); drawMap(); }
+  if (view === 'orbit' || view === 'top') controls.update();
+  if (renderer) renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ---------------- settings ----------------
+const DEF = Object.fromEntries(SET.map(s => [s[0], s[5]]));
+function describe(s) {
+  const d = [];
+  for (const [k, lab, , , , def, f] of SET) if (Math.abs((s[k] ?? def) - def) > 1e-6) d.push(`${lab.replace(/ \(.*\)/, '')}: ${f(s[k])}`);
+  if (s.cam_friction_aware) d.push('automated camera car'); if (s.suv_yields === false) d.push('SUV does not yield');
+  return d.length ? d.join(' · ') : 'Real values';
+}
+function buildSliders() {
+  $('sliders').innerHTML = SET.map(([k, lab, lo, hi, st, def]) =>
+    `<div class="sl"><label for="${k}">${lab}</label><output id="${k}_o"></output><input type="range" id="${k}" min="${lo}" max="${hi}" step="${st}" value="${def}"></div>`).join('');
+  for (const [k, , , , , , f] of SET) { const i = $(k); const o = () => $(k + '_o').textContent = f(+i.value); i.addEventListener('input', o); o(); }
+}
+function readSliders() {
+  const s = Object.fromEntries(SET.map(([k]) => [k, +$(k).value]));
+  s.cam_friction_aware = $('cam_friction_aware').checked; s.suv_yields = $('suv_yields').checked; return s;
+}
+function syncSliders(s) {
+  for (const [k, , , , , , f] of SET) if (s[k] != null) { $(k).value = s[k]; $(k + '_o').textContent = f(+s[k]); }
+  $('cam_friction_aware').checked = !!s.cam_friction_aware; $('suv_yields').checked = s.suv_yields !== false;
+}
+
+// ---------------- simulator (Python in the browser) ----------------
+let py = null, wapi = null, engineState = 'loading';
+async function loadEngine() {
+  try {
+    $('eng').textContent = 'Simulator: downloading Python and its maths libraries (about 15 MB, once)…';
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    py = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/' });
+    $('eng').textContent = 'Simulator: loading numpy and shapely…';
+    await py.loadPackage(['numpy', 'shapely']);
+    const [src, states] = await Promise.all([fetch('py_src.json').then(r => r.json()), fetch('scene_states.json').then(r => r.text())]);
+    py.FS.mkdirTree('/home/pyodide/pghsim');
+    for (const [f, code] of Object.entries(src)) py.FS.writeFile('/home/pyodide/pghsim/' + f, code);
+    py.FS.writeFile('/home/pyodide/scene_states.json', states);
+    py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
+    wapi = py.pyimport('pghsim.web_api'); wapi.load('/home/pyodide/scene_states.json');
+    const t0 = performance.now(); JSON.parse(wapi.run('{}'));
+    engineState = 'ready'; $('eng').textContent = `Simulator: ready, running in your browser (${((performance.now() - t0) / 1000).toFixed(1)} s per run).`;
+  } catch (e) {
+    engineState = 'failed'; $('eng').textContent = 'Simulator could not load here; the ready-made futures still work.';
+    console.warn(e);
+  }
+}
+const same = (a, b) => SET.every(([k, , , , , d]) => Math.abs((a[k] ?? d) - (b[k] ?? d)) < 1e-6) && !!a.cam_friction_aware === !!b.cam_friction_aware && (a.suv_yields !== false) === (b.suv_yields !== false);
+async function simulate(settings) {
+  const pre = PRESETS.find(p => same(p.request, settings));
+  if (pre) return pre;
+  if (engineState !== 'ready') throw new Error(engineState === 'loading' ? 'The simulator is still loading; try again in a few seconds or pick a ready-made future.' : 'The simulator is not available in this browser; only the ready-made futures can be shown.');
+  await new Promise(r => setTimeout(r, 20));
+  return JSON.parse(wapi.run(JSON.stringify(settings)));
+}
+async function runAndShow(settings, label) {
+  try { const r = await simulate(settings); r.label = label || r.label || describe(r.settings); applyResult(r); t = 0; playing = true; $('play').textContent = '❚❚'; return r; }
+  catch (e) { $('eng').textContent = e.message; throw e; }
+}
+
+// ---------------- real street: the OmniRe reconstruction as Gaussian splats ----------------
+let street = null; const STREET_TEXT_BYTES = 34903284;
+function showReal(on) { if (street) street.visible = on; mapGroup.visible = !on; scene.fog.near = on ? 200 : 140; }
+async function streetBytes() {
+  // the street is stored as gzip, in two base64 text parts (the host serves text, not .splat files)
+  const parts = ['street_part1.txt', 'street_part2.txt'], TOTAL = STREET_TEXT_BYTES; let got = 0;
+  const texts = [];
+  for (const p of parts) {
+    const r = await fetch(p); if (!r.ok) throw new Error(p + ': ' + r.status);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let txt = '';
+    for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; txt += dec.decode(value, { stream: true });
+      $('realPct').textContent = `(${Math.min(99, Math.round(got / TOTAL * 100))} % of ${(TOTAL / 1e6).toFixed(0)} MB)`; }
+    texts.push(txt + dec.decode());
+  }
+  $('realPct').textContent = '(unpacking…)';
+  const bins = texts.map(t => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; });
+  const stream = new Blob(bins).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).arrayBuffer();
+}
+async function loadStreet() {
+  if (!renderer) return;
+  try {
+    $('realPct').textContent = '(loading…)';
+    const GS = await import('./lib/gaussian-splats-3d.module.js');
+    const bytes = await streetBytes();
+    $('realPct').textContent = '(preparing…)';
+    street = new GS.DropInViewer({ sharedMemoryForWorkers: false, gpuAcceleratedSort: false, antialiased: true, dynamicScene: false, sphericalHarmonicsDegree: 0 });
+    const buf = await GS.SplatLoader.loadFromFileData(bytes, 5, 0, true);
+    await street.viewer.addSplatBuffers([buf], [{ splatAlphaRemovalThreshold: 5 }], true, false, false, false, false);
+    scene.add(street); $('real').disabled = false; $('real').checked = true; $('realPct').textContent = ''; showReal(true);
+  } catch (e) { console.warn(e); $('realPct').textContent = '(could not load here)'; }
+}
+$('real').addEventListener('change', e => showReal(e.target.checked));
+// ---------------- AI agent ----------------
+const SYSTEM = `You are the guide of an interactive 3D traffic scene rebuilt from one real drive in Pittsburgh (Argoverse 2). A traffic simulator can replay the scene with changed settings. Your job: turn the visitor's what-if into settings, run the simulator with the run_scenario tool, and explain what happened.
+
+The scene (15.6 s): the camera car (the vehicle that recorded the drive) drives at about 40 km/h toward a maroon car that has stopped at a red light, and stops about 4-5 m behind it. Around t = 9 s a white SUV turns past on the camera car's left; a pedestrian walks near the SUV's path. These four road users react to each other; every other road user replays the recording and cannot react.
+
+Settings (real value in brackets; stay in range):
+- cam_reaction: camera car reaction time, 0.2-2.5 s [1.4]. 0.2-0.3 = automated car.
+- cam_distract: driver looks away from the road for 0-3 s [0]; cam_distract_start: when, 0-14 s [7] (the approach to the queue is about 7-11 s).
+- cam_speed: camera car desired speed, 6-16 m/s [11].
+- cam_friction_aware: true = automated camera car that plans braking for the road grip [false].
+- friction: road grip for all cars, 0.15 ice, 0.3 snow, 0.5 wet, 0.9 dry [0.9].
+- mar_stop: maroon car stops this many metres earlier, -10..0 [0].
+- suv_speed: white SUV speed factor 0.7-1.6 [1.0]; suv_yields: SUV yields to crossing pedestrians [true].
+- ped_delay: pedestrian starts later (+) or earlier (-), -4..4 s [0]; ped_speed: walking speed factor 0.6-1.6 [1.0].
+Always pass the full set of settings you want; anything you leave out takes the real value.
+
+Known results (from the full study): rear-end crashes need the driver to look away about 2.2 s or more on a dry road (less on wet or icy roads); reaction time alone does not cause a crash because the driver anticipates; on ice (0.15) the human driver crashes at about 10 km/h; an automated, grip-aware camera car stops safely on ice; the SUV yields to a pedestrian up to about 3 s late, not 4 s. Across plausible variations a human camera car crashes in about 2.6 % of cases, an automated one in under 0.4 %; the SUV-pedestrian risk (about 2.5 %) does not change.
+
+Rules:
+- Run the scenario before you describe an outcome; never guess a result. Use at most 4 runs; to find a threshold, try a few values.
+- If the request needs something this scene cannot change (new road users, other places, weather visuals, buildings, a different route), say so plainly and offer the closest thing you can run.
+- Answer in plain words, at most 110 words: what you changed, what happened (crash or not, who, speed in km/h, closest distance), and one sentence on why. No markdown, no lists.
+- Be honest about limits: one scene, simplified drivers, the pedestrian does not react to cars.`;
+let sampler = null; const chat = [];
+function addMsg(cls, text) { const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; $('msgs').appendChild(d); $('msgs').scrollTop = 1e9; return d; }
+const TOOL = {
+  name: 'run_scenario',
+  description: 'Runs the traffic simulator on the Pittsburgh scene with the given settings and shows it in 3D. Returns crashes (who, time, impact speed), closest distances and shortest time to collision.',
+  inputSchema: { type: 'object', properties: Object.fromEntries([...SET.map(([k, lab, lo, hi]) => [k, { type: 'number', minimum: lo, maximum: hi, description: lab }]),
+    ['cam_friction_aware', { type: 'boolean' }], ['suv_yields', { type: 'boolean' }], ['label', { type: 'string', description: 'Short caption for this run, e.g. "Phone for 2.5 s"' }]]) },
+  async execute(input) {
+    const { label, ...s } = input || {};
+    addMsg('t', 'Running: ' + describe({ ...DEF, suv_yields: true, ...s }));
+    const r = await runAndShow(s, label);
+    return { settings_used: r.settings, notes: r.notes, crashes: r.collisions.map(h => ({ who: h.who, time_s: h.t, impact_kmh: Math.round(h.impact_speed * 3.6), other_road_user_only_replays: h.replay_only })),
+      closest_m: r.gap_m, shortest_time_to_collision: r.min_ttc };
+  }
+};
+async function ask(q) {
+  if (!sampler || !q.trim()) return;
+  addMsg('u', q); chat.push({ role: 'user', content: q }); $('q').value = ''; $('send').disabled = true;
+  const out = addMsg('a', 'Thinking…');
+  const msgs = [{ role: 'user', content: SYSTEM + '\n\nConversation so far follows.' }, { role: 'assistant', content: 'Understood. I will run the simulator before describing any outcome.' }, ...chat];
+  try {
+    const r = await sampler(msgs, { tools: [TOOL], cache: false, onText: ({ text }) => { out.textContent = text; } });
+    out.textContent = r.text; chat.push({ role: 'assistant', content: r.text });
+  } catch (e) {
+    out.textContent = e.code === 'rate_limited' ? 'Too many questions just now; wait a moment and ask again.' : e.code === 'not_granted' ? 'The AI agent is not available for you here; use the settings and ready-made futures below.' : 'Something went wrong: ' + (e.message || e);
+    chat.pop();
+  }
+  $('send').disabled = false;
+}
+async function initAgent() {
+  try { sampler = window.claude && await window.claude.use('sample'); } catch { sampler = null; }
+  if (!sampler) { $('agentNote').textContent = 'The AI agent needs Claude, which is not available in this view. Use the settings and ready-made futures below.'; $('ask').style.display = 'none'; $('ex').style.display = 'none'; }
+}
+
+// ---------------- wiring ----------------
+$('ex').innerHTML = EXAMPLES.map((e, i) => `<button data-i="${i}">${esc(e)}</button>`).join('');
+$('ex').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { reqText = EXAMPLES[+b.dataset.i]; ask(EXAMPLES[+b.dataset.i]); } });
+$('ask').addEventListener('submit', e => { e.preventDefault(); reqText = $('q').value.trim() || reqText; ask($('q').value); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); reqText = $('q').value.trim() || reqText; ask($('q').value); } });
+$('play').addEventListener('click', () => { if (t >= S.steps - 1) t = 0; playing = !playing; $('play').textContent = playing ? '❚❚' : '▶'; });
+$('scrub').addEventListener('input', e => { t = +e.target.value; playing = false; $('play').textContent = '▶'; });
+$('speed').addEventListener('change', e => { speed = +e.target.value; vid.playbackRate = speed; $('spdBadge').textContent = `${speed}× speed`; });
+document.querySelectorAll('.vbtn button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+$('runBtn').addEventListener('click', () => { reqText = 'Settings changed by hand: ' + describe(readSliders()); runAndShow(readSliders()).catch(() => {}); });
+$('resetBtn').addEventListener('click', () => { reqText = STORY.real[1]; runAndShow({}, 'Real drive'); });
+buildSliders();
+
+(async () => {
+  const [sj, pj] = await Promise.all([fetch('scene.json').then(r => r.json()), fetch('presets.json').then(r => r.json())]);
+  S = sj; PRESETS = pj; zAt = makeZ(S.terrain); MAR_L = S.agents.find(a => a.id === '94dede14').L;
+  $('scrub').max = S.steps - 1;
+  prepMap(); sizeMap();
+  mapGroup.add(makeTerrain(S.terrain)); buildRoad();
+  S.agents.forEach((a, k) => {
+    const o = makeActor(a, k); if (!o) return; o.add(blob(Math.max(a.L, 0.6), Math.max(a.W, 0.6))); actors[a.id] = o; scene.add(o);
+    if (NAMES[a.id]) { const l = label(NAMES[a.id], { AV: '#1e6fd9', '94dede14': '#b0304a', d73dc255: '#f3f2ee', dfaf0eb4: '#ffb81c' }[a.id]); l.position.z = a.kind === 'pedestrian' ? 2.6 : 3.0; l.userData.id = a.id; o.add(l); labels.push(l); ghosts[a.id] = ghostOf(a); scene.add(ghosts[a.id]); }
+  });
+  { const tr = S.agents.find(a => a.id === 'AV').tr.filter(Boolean), e = tr[tr.length - 1], b = tr[Math.floor(tr.length * 0.55)];
+    const hx = e[0] - b[0], hy = e[1] - b[1], n = Math.hypot(hx, hy) || 1;
+    FOCUS = [e[0] - hx / n * 8, e[1] - hy / n * 8, zAt(e[0], e[1]), hx / n, hy / n];
+    sun.target.position.set(FOCUS[0], FOCUS[1], FOCUS[2]); sun.position.set(FOCUS[0] - 60, FOCUS[1] - 40, FOCUS[2] + 90); }
+  const first = PRESETS.find(p => p.key === 'distracted') || PRESETS[0]; reqText = STORY[first.key][1];
+  applyResult({ ...first, label: first.label }); resize(); setView('chase'); t = 0; playing = true; $('play').textContent = '❚❚';
+  if (renderer) $('loading').remove(); else $('loading').textContent = 'This browser cannot show 3D (WebGL is off). The video, map and agent still work.';
+  requestAnimationFrame(loop);
+  loadStreet();
+})().catch(e => { $('loading').textContent = 'Could not load the street: ' + e.message; console.error(e); });
+}
+</script>
+</body>
+</html>
