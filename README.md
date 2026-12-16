@@ -2,7 +2,7 @@
 
 ### From Dashcam Video to Calibrated Traffic Risk Simulation
 
-[![Live prototype](https://img.shields.io/badge/Live-Prototype-7c3aed?style=for-the-badge)](https://syeda-tamzida.github.io/KairoSim/)
+[![Live prototype](https://img.shields.io/badge/Live-Prototype-7c3aed?style=for-the-badge)](https://syeda-tamzida.github.io/KairoSim-dashcam-digital-twin/08_world_app/)
 [![Demo video](https://img.shields.io/badge/Demo-Video-ef4444?style=for-the-badge)](assets/kairosim_demo.mp4)
 [![Code](https://img.shields.io/badge/Code-Coming_soon-6b7280?style=for-the-badge)](#code)
 
@@ -10,8 +10,8 @@
 Worcester Polytechnic Institute
 
 <p align="center">
-  <a href="assets/kairosim_demo.mp4"><img src="assets/kairosim_demo_thumb.jpg" width="100%" alt="KairoSim prototype: generated video, live 3D twin, top-down map and agent panel"></a>
-  <br><em>Click to play the demo video (1 min). <a href="https://syeda-tamzida.github.io/KairoSim/">Open the live prototype</a> to play every future yourself.</em>
+  <a href="https://syeda-tamzida.github.io/KairoSim-dashcam-digital-twin/08_world_app/"><img src="assets/kairosim_demo_thumb.jpg" width="100%" alt="KairoSim prototype: generated video, live 3D twin, top-down map and agent panel"></a>
+  <br><em>Click the picture to open the <b>live prototype</b> in your browser. Or watch the <a href="assets/kairosim_demo.mp4">demo video (1 min)</a>.</em>
 </p>
 
 ## Overview
@@ -50,7 +50,7 @@ Each clip shows the 3D twin (left) and the generated photoreal video (right) for
 
 ## Prototype
 
-The [live prototype](https://syeda-tamzida.github.io/KairoSim/) plays every future in sync as a generated video, a live
+The [live prototype](https://syeda-tamzida.github.io/KairoSim-dashcam-digital-twin/08_world_app/) plays every future in sync as a generated video, a live
 3D twin of the street (Gaussian splats in the browser), a top-down map with the route and events, and the request,
 simulator call and event log. It runs in any modern browser; no installation.
 
