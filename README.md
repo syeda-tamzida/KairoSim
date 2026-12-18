@@ -30,23 +30,24 @@ Main findings for this scene (one Pittsburgh intersection, Argoverse 2):
   the crash risk (first-order share 0.59), far more than road grip or reaction time.
 - Across plausible variations a human driver crashes in about **2.6 %** of cases; an automated car that knows the road
   grip in **under 0.4 %**.
-- The generated videos keep **77-84 %** of road users where the simulation puts them.
+- The generated videos keep **77-84 %** of road users where the simulation puts them in the image, and **74 %** within 2 m of a simulated road user on the ground map.
 
 ## News
 
+- **2026.12** Top-down check: on the ground map, the generated videos keep 74 % of road users within 2 m of the simulation (the 3D twin render: 76 %), with no more phantom road users than the twin render itself.
 - **2026.12** The live prototype is online: ten what-if futures, each as generated video, live 3D twin and top-down map.
 - **2026.12** Photoreal video for all ten futures, checked against the simulation.
 
 ## What-if futures
 
-Each clip shows the 3D twin (left) and the generated photoreal video (right) for the same simulated future.
+Each clip shows the generated photoreal video (left) beside a synced top-down map of the simulation (right): the route, the four reacting road users, the real drive as a dashed ghost, and crash rings. Side-by-side 3D twin | photoreal clips are in [`assets/videos`](assets/videos).
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="assets/thumbs/real.jpg" width="260">](assets/videos/compare_real.mp4)<br>**Real drive**<br>real camera, 3D twin, photoreal | [<img src="assets/thumbs/distracted.jpg" width="260">](assets/videos/compare_distracted.mp4)<br>**Driver looks away 2.6 s**<br>crash, 30 km/h | [<img src="assets/thumbs/ice.jpg" width="260">](assets/videos/compare_ice.mp4)<br>**Icy road, human driver**<br>crash, 10 km/h |
-| [<img src="assets/thumbs/ice_cav.jpg" width="260">](assets/videos/compare_ice_cav.mp4)<br>**Icy road, automated car**<br>stops 3.4 m short | [<img src="assets/thumbs/rain.jpg" width="260">](assets/videos/compare_rain.mp4)<br>**Wet road, looks away 1.8 s**<br>near miss, 0.6 m | [<img src="assets/thumbs/ped_late.jpg" width="260">](assets/videos/compare_ped_late.mp4)<br>**Pedestrian 2 s late**<br>the SUV yields |
-| [<img src="assets/thumbs/ped_late_noyield.jpg" width="260">](assets/videos/compare_ped_late_noyield.mp4)<br>**Pedestrian late, no yield**<br>crash, 9 km/h | [<img src="assets/thumbs/ped_very_late.jpg" width="260">](assets/videos/compare_ped_very_late.mp4)<br>**Pedestrian 4 s late**<br>crash, 10 km/h | [<img src="assets/thumbs/speeding.jpg" width="260">](assets/videos/compare_speeding.mp4)<br>**Speeding (54 km/h wanted)**<br>no collision |
-| [<img src="assets/thumbs/suv_fast.jpg" width="260">](assets/videos/compare_suv_fast.mp4)<br>**White SUV 50 % faster**<br>no collision | | |
+| [<img src="assets/thumbs/real.jpg" width="260">](assets/videos/paired_real.mp4)<br>**Real drive**<br>real camera, 3D twin, photoreal | [<img src="assets/thumbs/distracted.jpg" width="260">](assets/videos/paired_distracted.mp4)<br>**Driver looks away 2.6 s**<br>crash, 30 km/h | [<img src="assets/thumbs/ice.jpg" width="260">](assets/videos/paired_ice.mp4)<br>**Icy road, human driver**<br>crash, 10 km/h |
+| [<img src="assets/thumbs/ice_cav.jpg" width="260">](assets/videos/paired_ice_cav.mp4)<br>**Icy road, automated car**<br>stops 3.4 m short | [<img src="assets/thumbs/rain.jpg" width="260">](assets/videos/paired_rain.mp4)<br>**Wet road, looks away 1.8 s**<br>near miss, 0.6 m | [<img src="assets/thumbs/ped_late.jpg" width="260">](assets/videos/paired_ped_late.mp4)<br>**Pedestrian 2 s late**<br>the SUV yields |
+| [<img src="assets/thumbs/ped_late_noyield.jpg" width="260">](assets/videos/paired_ped_late_noyield.mp4)<br>**Pedestrian late, no yield**<br>crash, 9 km/h | [<img src="assets/thumbs/ped_very_late.jpg" width="260">](assets/videos/paired_ped_very_late.mp4)<br>**Pedestrian 4 s late**<br>crash, 10 km/h | [<img src="assets/thumbs/speeding.jpg" width="260">](assets/videos/paired_speeding.mp4)<br>**Speeding (54 km/h wanted)**<br>no collision |
+| [<img src="assets/thumbs/suv_fast.jpg" width="260">](assets/videos/paired_suv_fast.mp4)<br>**White SUV 50 % faster**<br>no collision | | |
 
 ## Prototype
 
